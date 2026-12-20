@@ -4,6 +4,10 @@ The project already has the initial schema from `supabase/schema.sql`. To enable
 manager-approved reservations, run `20261218_reservation_approval.sql` once in
 the Supabase SQL Editor.
 
+For an existing project, `supabase/install_existing_project.sql` combines the
+approval, invoice, and menu-description migrations into one SQL Editor script.
+It assumes the initial schema has already been installed.
+
 The customer page then queues requests even while the restaurant computer is
 offline. The desktop app must be running to sync current tables, show requests
 to the manager, and send optional Telegram notifications. The manager approves

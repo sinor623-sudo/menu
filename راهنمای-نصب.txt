@@ -40,8 +40,9 @@ payment_info متن اطلاعات واریز است و برای مشتری پس
 2. supabase/migrations/20261218_reservation_invoices.sql
 3. supabase/migrations/20261220_menu_descriptions.sql
 
-اگر ساختار اولیه و مهاجرت رزرو از قبل نصب شده‌اند، schema.sql را دوباره اجرا
-نکنید؛ فقط مهاجرت‌هایی را اجرا کنید که هنوز نصب نشده‌اند.
+برای نصب یک‌جای مهاجرت‌ها روی پروژه‌ای که ساختار اولیه‌اش آماده است، فایل
+supabase/install_existing_project.sql را کامل در SQL Editor کپی و یک‌بار اجرا
+کنید. اگر ساختار اولیه هنوز نصب نشده، ابتدا supabase/schema.sql را اجرا کنید.
 
 آزمون انتها به انتها
 ---------------------
