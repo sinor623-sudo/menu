@@ -26,6 +26,9 @@ class Beverly:
         self.db.row_factory = sqlite3.Row
         self.path = path
         self.lock = threading.Lock()
+        self.cloud_sync_lock = threading.Lock()
+        self.cloud_status_lock = threading.Lock()
+        self.cloud_status = {"ok": False, "message": "همگام‌سازی هنوز بررسی نشده است", "updated_at": None}
         self._schema()
 
     def _schema(self):
@@ -167,7 +170,40 @@ class Beverly:
 
     def cloud_sync(self):
         if not CLOUD_CONFIG:
+            with self.cloud_status_lock:
+                self.cloud_status = {
+                    "ok": False,
+                    "message": "فایل تنظیمات اتصال ابری پیدا نشد",
+                    "updated_at": time.time(),
+                }
             return
+        with self.cloud_sync_lock:
+            try:
+                self._cloud_sync()
+            except (RuntimeError, ValueError, sqlite3.Error) as error:
+                with self.cloud_status_lock:
+                    self.cloud_status = {
+                        "ok": False,
+                        "message": str(error),
+                        "updated_at": time.time(),
+                    }
+                raise
+            with self.cloud_status_lock:
+                self.cloud_status = {
+                    "ok": True,
+                    "message": "اتصال و همگام‌سازی ابری موفق است",
+                    "updated_at": time.time(),
+                }
+
+    def cloud_status_info(self):
+        with self.cloud_status_lock:
+            status = dict(self.cloud_status)
+        status["configured"] = bool(CLOUD_CONFIG)
+        if not CLOUD_CONFIG:
+            status["message"] = "فایل تنظیمات اتصال ابری پیدا نشد"
+        return status
+
+    def _cloud_sync(self):
         with self.lock:
             tables = self.rows("SELECT no AS table_no,hall,seats FROM tables ORDER BY no")
             bookings = []
@@ -1224,6 +1260,11 @@ async function loadCloudInbox(){
   const error=$('cloud-error'), requests=$('cloud-requests'), invoices=$('cloud-invoices');
   error.textContent='';requests.textContent='در حال دریافت…';invoices.textContent='در حال دریافت…';
   try{
+    const syncResponse=await post('/api/cloud-sync',{});
+    const syncResult=await syncResponse.json();
+    if(!syncResponse.ok)throw new Error(syncResult.error||'همگام‌سازی آنلاین انجام نشد.');
+    const syncStatus=syncResult.status;
+    if(syncStatus&&!syncStatus.ok)throw new Error(syncStatus.message||'همگام‌سازی آنلاین انجام نشد.');
     const response=await fetch('/api/cloud-data'),data=await response.json();
     if(!response.ok)throw new Error(data.error||'دریافت اطلاعات آنلاین ممکن نشد.');
     requests.replaceChildren(...(data.requests.length?data.requests.map(item=>{
@@ -1873,6 +1914,8 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(self.app.layouts())
         elif url.path == "/api/cloud-data":
             self.reply(self.app.cloud_data())
+        elif url.path == "/api/cloud-status":
+            self.reply(self.app.cloud_status_info())
         elif url.path == "/api/tables":
             self.reply(self.app.overview(parse_qs(url.query).get("day", [""])[0]))
         else:
@@ -1908,6 +1951,9 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/shutdown":
                 self.reply({"ok": True})
                 return threading.Thread(target=self.server.shutdown, daemon=True).start()
+            if self.path == "/api/cloud-sync":
+                self.app.cloud_sync()
+                return self.reply({"ok": True, "status": self.app.cloud_status_info()})
             if self.path == "/api/cloud-review":
                 self.app.cloud_review(body)
                 return self.reply({"ok": True})

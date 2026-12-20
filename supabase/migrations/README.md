@@ -39,8 +39,10 @@ The desktop manager `Beverly_13.pyw` synchronizes with
 `sync_restaurant_v2` and polls
 `POST /rest/v1/rpc/pending_reservation_invoice_events` with the existing
 integration token. Managers can inspect reservation invoice events, download
-receipts, and acknowledge receipt from **رزرو و فاکتور آنلاین**. Acknowledged
-events remain in the database history.
+receipts, and acknowledge receipt from **رزرو و فاکتور آنلاین**. Opening or
+refreshing the inbox forces an immediate sync and displays connection errors.
+Pending reservations appear on the floor only after manager approval.
+Acknowledged invoice events remain in the database history.
 
 The repository also includes `manager.html`, a browser fallback console for
 the invoice event queue. Open
