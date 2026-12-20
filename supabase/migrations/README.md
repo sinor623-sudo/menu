@@ -8,6 +8,11 @@ For an existing project, `supabase/install_existing_project.sql` combines the
 approval, invoice, and menu-description migrations into one SQL Editor script.
 It assumes the initial schema has already been installed.
 
+For a brand-new empty Supabase project, run only
+`supabase/install_fresh_project.sql`. It includes the initial schema followed
+by all current migrations. Do not run that fresh installer over a database
+that contains data.
+
 The customer page then queues requests even while the restaurant computer is
 offline. The desktop app must be running to sync current tables, show requests
 to the manager, and send optional Telegram notifications. The manager approves

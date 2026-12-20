@@ -34,15 +34,19 @@ payment_info متن اطلاعات واریز است و برای مشتری پس
 
 تنظیم پایگاه‌داده Supabase
 --------------------------
-برای پایگاه‌داده تازه، ابتدا supabase/schema.sql را اجرا کنید. سپس مهاجرت‌ها
-را در SQL Editor، به ترتیب زیر، هرکدام یک بار اجرا کنید:
-1. supabase/migrations/20261218_reservation_approval.sql
-2. supabase/migrations/20261218_reservation_invoices.sql
-3. supabase/migrations/20261220_menu_descriptions.sql
+اگر می‌خواهید Supabase را از صفر بسازید، یک پروژه‌ی جدید و خالی بسازید و فقط
+فایل supabase/install_fresh_project.sql را در SQL Editor همان پروژه اجرا کنید.
+این اسکریپت شامل ساختار پایه، رزرو آنلاین، فاکتور و رسید، و توضیحات منو است.
+این اسکریپت را روی پروژه‌ای که داده دارد اجرا نکنید و جداول را دستی پاک نکنید.
 
-برای نصب یک‌جای مهاجرت‌ها روی پروژه‌ای که ساختار اولیه‌اش آماده است، فایل
-supabase/install_existing_project.sql را کامل در SQL Editor کپی و یک‌بار اجرا
-کنید. اگر ساختار اولیه هنوز نصب نشده، ابتدا supabase/schema.sql را اجرا کنید.
+بعد از ساخت پروژه‌ی جدید، در تنظیمات API آن، Project URL و anon/public key را
+در فایل‌های index.html، booking.html و manager.html جایگزین کنید. همان URL و
+key را در beverly-cloud.json نیز بگذارید و sync_token خصوصی نرم‌افزار را حفظ
+کنید؛ هش توکن همگام‌سازی در اسکریپت با نسخه‌ی فعلی نرم‌افزار سازگار است.
+
+اگر می‌خواهید پروژه‌ی موجود را نگه دارید، اسکریپت
+supabase/install_existing_project.sql را فقط در صورتی اجرا کنید که ساختار
+پایه‌ی آن قبلاً نصب شده باشد.
 
 آزمون انتها به انتها
 ---------------------
