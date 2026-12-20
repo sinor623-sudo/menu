@@ -26,25 +26,19 @@ the private database tables, not in public Storage. A later edit without a new
 receipt keeps the existing receipt. Voiding preserves the invoice history and
 creates a separate void event.
 
-The desktop manager app is not part of this repository, so it must be updated
-to display these queued events as notifications. Poll
-`POST /rest/v1/rpc/pending_reservation_invoice_events` with `{ "p_token": "…" }`
-using the existing integration token. Each event includes `event_id`,
-`invoice_number`, `revision`, `event_type` (`new`, `amended`, or `voided`), and
-the invoice/reservation snapshot. If there is a receipt, fetch it with
-`POST /rest/v1/rpc/reservation_invoice_event_receipt` and the event ID. After
-the app has stored the event and shown the manager its notification, acknowledge
-it with `POST /rest/v1/rpc/acknowledge_reservation_invoice_event`. Until that
-desktop-app integration is deployed, events remain safely queued in Supabase
-but do not appear as an in-app notification.
+The desktop manager `Beverly_13.pyw` synchronizes with
+`sync_restaurant_v2` and polls
+`POST /rest/v1/rpc/pending_reservation_invoice_events` with the existing
+integration token. Managers can inspect reservation invoice events, download
+receipts, and acknowledge receipt from **رزرو و فاکتور آنلاین**. Acknowledged
+events remain in the database history.
 
-The repository now also includes `manager.html`, a browser notification
-console for the invoice event queue. Open
+The repository also includes `manager.html`, a browser fallback console for
+the invoice event queue. Open
 `https://<github-pages-host>/menu/manager.html`, enter the existing integration
 token once, allow browser notifications, and keep the tab open. The token is
 stored only in that tab's sessionStorage. It is never written into the page or
-GitHub repository. This is a fallback for notification handling until a native
-desktop app is available.
+GitHub repository.
 
 The event's `balance_toman` is signed: a positive value is the amount still
 owed by the customer; a negative value is the amount the restaurant may owe
