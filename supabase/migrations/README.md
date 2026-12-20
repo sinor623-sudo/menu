@@ -54,3 +54,13 @@ until a manager checks the attached receipt.
 If menu prices change, update the seeded `reservation_menu_catalog` prices in
 the database migration as well as `menu-data.js`; invoice totals are validated
 against the database catalog.
+
+## Customer-facing menu descriptions
+
+Run `20261220_menu_descriptions.sql` once in the Supabase SQL Editor. On the
+hosted site, open `manager.html`, enter the existing integration token, and
+select **مدیریت توضیحات منو**. Choose a category and product, then save up to
+500 characters of description. The public menu reads saved descriptions from
+Supabase; an empty saved description hides the product description. The
+manager page uses the existing token only for writes, and the database does
+not expose direct table access.

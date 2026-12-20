@@ -11,6 +11,7 @@
     body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#1b3528 0,var(--bg) 60%);color:var(--text);font:15px/1.8 Tahoma,sans-serif}
     main{width:min(100% - 28px,900px);margin:24px auto}
     header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:12px}
+    .header-actions{display:flex;gap:8px;flex-wrap:wrap}
     h1{margin:0;color:var(--gold);font-size:22px}
     button,input{font:inherit}
     button{min-height:42px;border:0;border-radius:9px;background:var(--gold);color:#152219;font-weight:700;cursor:pointer;padding:7px 14px}
@@ -19,6 +20,12 @@
     #token{flex:1;min-height:44px;border:1px solid var(--line);border-radius:9px;background:#09130d;color:var(--text);padding:8px 12px}
     #status{min-height:28px;color:var(--muted)}
     #events{display:grid;gap:12px}
+    #menu-editor{margin:18px 0;border:1px solid var(--line);border-radius:14px;background:#0e1b15ee;padding:16px}
+    #menu-editor h2{margin:0 0 8px;color:var(--gold);font-size:18px}
+    #menu-editor label{display:block;margin-top:10px;color:var(--muted)}
+    #menu-editor select,#menu-editor textarea{display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:9px;background:#09130d;color:var(--text);font:inherit;padding:8px 12px}
+    #menu-editor textarea{min-height:100px;resize:vertical}
+    #menu-status{min-height:28px;color:var(--muted)}
     .event{border:1px solid var(--line);border-radius:14px;background:#0e1b15ee;padding:16px}
     .event h2{margin:0;color:var(--gold);font-size:18px}
     .event .badge{display:inline-block;padding:2px 10px;border:1px solid var(--gold);border-radius:999px;margin-inline-start:8px;font-size:12px}
@@ -31,14 +38,17 @@
     .receipt{color:var(--gold);border:1px solid var(--gold);background:transparent}
     .ack{background:var(--ok)}
     .empty{text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px;padding:30px}
-    @media(max-width:600px){header{align-items:flex-start;flex-direction:column}.meta{grid-template-columns:1fr}.actions{flex-direction:column}.actions button{width:100%}}
+    @media(max-width:600px){header{align-items:flex-start;flex-direction:column}.header-actions{width:100%;flex-direction:column}.header-actions button{width:100%}.meta{grid-template-columns:1fr}.actions{flex-direction:column}.actions button{width:100%}}
   </style>
 </head>
 <body>
   <main>
     <header>
       <h1>فاکتورهای رزرو بورلی</h1>
-      <button id="notify" type="button">فعال‌سازی اعلان مرورگر</button>
+      <div class="header-actions">
+        <button id="edit-menu" type="button">مدیریت توضیحات منو</button>
+        <button id="notify" type="button">فعال‌سازی اعلان مرورگر</button>
+      </div>
     </header>
     <div id="token-row">
       <input id="token" type="password" autocomplete="off" placeholder="توکن همگام‌سازی مدیریت">
@@ -46,8 +56,21 @@
       <button id="disconnect" type="button" hidden>قطع اتصال</button>
     </div>
     <p id="status" role="status" aria-live="polite">توکن فقط در حافظهٔ این تب نگه می‌دارد و در سایت قرار نمی‌گیرد.</p>
+    <section id="menu-editor" hidden>
+      <h2>توضیحات غذاها در سایت</h2>
+      <p>توضیحات ذخیره‌شده برای مشتریان در سایت نمایش داده می‌شود. برای حذف توضیح، متن را خالی ذخیره کنید.</p>
+      <label for="menu-category">دسته‌بندی</label>
+      <select id="menu-category"></select>
+      <label for="menu-item">محصول</label>
+      <select id="menu-item"></select>
+      <label for="menu-description">توضیحات</label>
+      <textarea id="menu-description" maxlength="500" placeholder="مواد اولیه یا توضیحات محصول"></textarea>
+      <button id="save-menu-description" type="button">ذخیرهٔ توضیحات</button>
+      <p id="menu-status" role="status" aria-live="polite"></p>
+    </section>
     <div id="events"><div class="empty">اتصال را اجرا کنید تا رویدادهای ذخیره‌شده بررسی شوند.</div></div>
   </main>
+  <script src="./menu-data.js"></script>
   <script>
     const SUPABASE_URL = "https://ydtugnyiiiwwwctzkftj.supabase.co";
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlkdHVnbnlpaWl3d3djdHprZnRqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1ODUzNjMsImV4cCI6MjExMzE2MTM2M30.tvoceDUrGZ6zz8AZpFthLB4_FjkcoOC7xyaemXdCqWA";
@@ -59,6 +82,12 @@
     let token=sessionStorage.getItem("beverly-manager-token")||"";
     let timer=null;
     let notified=new Set();
+    const menuEditor=document.getElementById("menu-editor");
+    const menuCategory=document.getElementById("menu-category");
+    const menuItem=document.getElementById("menu-item");
+    const menuDescription=document.getElementById("menu-description");
+    const menuStatus=document.getElementById("menu-status");
+    let menuDescriptions=new Map();
     tokenInput.value=token;
     if(token)startPolling();
 
@@ -83,6 +112,66 @@
       status.textContent=permission==="granted"?"اعلان مرورگر فعال شد.":"اجازهٔ اعلان داده نشد.";
     }
     document.getElementById("notify").addEventListener("click",enableNotifications);
+
+    function currentMenuItem(){
+      const categoryIndex=Number(menuCategory.value);
+      const itemIndex=Number(menuItem.value);
+      return {category:M[categoryIndex],item:M[categoryIndex]?.[2]?.[itemIndex]};
+    }
+
+    function loadSelectedMenuDescription(){
+      const {category,item}=currentMenuItem();
+      if(!category||!item)return;
+      const key=`${category[0]}\u0000${item[0]}`;
+      menuDescription.value=menuDescriptions.has(key)?menuDescriptions.get(key):String(item[2]||"");
+    }
+
+    async function openMenuEditor(){
+      if(!token){status.textContent="برای ویرایش منو، ابتدا توکن همگام‌سازی را وارد و متصل شوید.";return;}
+      menuEditor.hidden=false;
+      menuStatus.textContent="در حال دریافت توضیحات ذخیره‌شده…";
+      try{
+        const rows=await rpc("get_menu_item_descriptions",{});
+        if(!Array.isArray(rows))throw new Error("فهرست توضیحات دریافتی معتبر نیست.");
+        menuDescriptions=new Map(rows.map(row=>[`${row.category}\u0000${row.item}`,String(row.description??"")]));
+        menuStatus.textContent="توضیحات منو آمادهٔ ویرایش است.";
+        loadSelectedMenuDescription();
+      }catch(error){menuStatus.textContent=error.message||"دریافت توضیحات منو ممکن نشد.";}
+    }
+
+    M.forEach(([category],index)=>{
+      const option=document.createElement("option");
+      option.value=String(index);option.textContent=category;menuCategory.append(option);
+    });
+    function populateMenuItems(){
+      const category=M[Number(menuCategory.value)];
+      menuItem.replaceChildren(...category[2].map(([name],index)=>{
+        const option=document.createElement("option");
+        option.value=String(index);option.textContent=name;return option;
+      }));
+      loadSelectedMenuDescription();
+    }
+    menuCategory.addEventListener("change",populateMenuItems);
+    menuItem.addEventListener("change",loadSelectedMenuDescription);
+    populateMenuItems();
+    document.getElementById("edit-menu").addEventListener("click",()=>{
+      if(menuEditor.hidden)openMenuEditor();
+      else menuEditor.hidden=true;
+    });
+    document.getElementById("save-menu-description").addEventListener("click",async event=>{
+      const button=event.currentTarget;
+      const {category,item}=currentMenuItem();
+      if(!category||!item){menuStatus.textContent="یک محصول انتخاب کنید.";return;}
+      button.disabled=true;
+      try{
+        await rpc("save_menu_item_description",{
+          p_token:token,p_category:category[0],p_item:item[0],p_description:menuDescription.value
+        });
+        menuDescriptions.set(`${category[0]}\u0000${item[0]}`,menuDescription.value);
+        menuStatus.textContent="توضیحات ذخیره شد و پس از بارگذاری مجدد در سایت نمایش داده می‌شود.";
+      }catch(error){menuStatus.textContent=error.message||"ذخیرهٔ توضیحات انجام نشد.";}
+      finally{button.disabled=false;}
+    });
 
     function showNotification(payload){
       if(!("Notification" in window)||Notification.permission!=="granted")return;

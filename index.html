@@ -25,6 +25,7 @@ h2:after{content:"";flex:1;height:1px;background:linear-gradient(270deg,#c9a96a8
 .it{display:flex;align-items:baseline;gap:10px;padding:11px 0}
 .it b{font-weight:500;font-size:15.5px}
 .it small{display:block;font-size:12px;color:var(--mu);font-weight:400;line-height:1.6}
+.it small[hidden]{display:none}
 .it i{flex:1;min-width:14px;border-bottom:1px dotted #46604f;transform:translateY(-5px)}
 .it span{flex:none;font-weight:600;color:var(--au);font-size:15.5px}
 .it span u{text-decoration:none;font-weight:400;font-size:10.5px;color:var(--mu);margin-inline-start:4px}
@@ -57,7 +58,10 @@ h2:after{content:"";flex:1;height:1px;background:linear-gradient(270deg,#c9a96a8
 <div id="bar"><button id="pv" aria-label="صفحه قبل">›</button><span id="ct"></span><button id="nx" aria-label="صفحه بعد">‹</button></div>
 <script src="./menu-data.js"></script>
 <script>
+const SUPABASE_URL="https://ydtugnyiiiwwwctzkftj.supabase.co";
+const SUPABASE_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlkdHVnbnlpaWl3d3djdHprZnRqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1ODUzNjMsImV4cCI6MjExMzE2MTM2M30.tvoceDUrGZ6zz8AZpFthLB4_FjkcoOC7xyaemXdCqWA";
 const fa=n=>(n*1000).toLocaleString("fa-IR"),f=n=>n.toLocaleString("fa-IR");
+const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 const nav=document.getElementById("nav"),book=document.getElementById("book"),ct=document.getElementById("ct"),pv=document.getElementById("pv"),nx=document.getElementById("nx");
 const pages=[],links=[];
 const mk=h=>{const d=document.createElement("div");d.className="pg";d.innerHTML='<div class="in">'+h+'</div>';book.appendChild(d);pages.push(d)};
@@ -65,7 +69,7 @@ mk(`<div class="cv"><svg viewBox="0 0 60 70" fill="none" stroke="#c9a96a" stroke
 M.forEach(([t,note,items,flv],i)=>{
   const b=document.createElement("button");b.textContent=t;b.onclick=()=>go(i+1);nav.appendChild(b);links.push(b);
   let h=`<h2>${t}</h2>`+(note?`<p class="note">${note}</p>`:"");
-  items.forEach(([n,p,d])=>{h+=`<div class="it"><b>${n}${d?`<small>${d}</small>`:""}</b><i></i>`+(p==null?"":`<span>${fa(p)}<u>تومان</u></span>`)+`</div>`});
+  items.forEach(([n,p,d])=>{h+=`<div class="it"><b>${n}<small data-menu-description data-category="${escapeHtml(t)}" data-item="${escapeHtml(n)}"${d?"":" hidden"}>${escapeHtml(d||"")}</small></b><i></i>`+(p==null?"":`<span>${fa(p)}<u>تومان</u></span>`)+`</div>`});
   if(flv)h+=`<p class="note" style="margin-top:14px">طعم‌ها</p><div class="fl">`+flv.map(x=>`<em>${x}</em>`).join("")+`</div>`;
   mk(h);
 });
@@ -85,6 +89,25 @@ let sx,sy;
 book.addEventListener("touchstart",e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
 book.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)go(dx>0?cur+1:cur-1)},{passive:true});
 ui();
+async function loadMenuDescriptions(){
+  const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_menu_item_descriptions`,{
+    method:"POST",
+    headers:{"apikey":SUPABASE_KEY,"Authorization":`Bearer ${SUPABASE_KEY}`,"Content-Type":"application/json"},
+    body:"{}"
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.message||data.error||"دریافت توضیحات منو ممکن نشد.");
+  if(!Array.isArray(data))throw new Error("پاسخ توضیحات منو معتبر نیست.");
+  const descriptions=new Map(data.map(row=>[`${row.category}\u0000${row.item}`,String(row.description??"")]));
+  document.querySelectorAll("[data-menu-description]").forEach(node=>{
+    const key=`${node.dataset.category}\u0000${node.dataset.item}`;
+    if(descriptions.has(key)){
+      node.textContent=descriptions.get(key);
+      node.hidden=!node.textContent.trim();
+    }
+  });
+}
+loadMenuDescriptions().catch(error=>console.error("توضیحات مدیریت‌شدهٔ منو بارگذاری نشد:",error));
 </script>
 </body>
 </html>
