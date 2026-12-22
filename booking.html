@@ -37,9 +37,13 @@
     .onsite-category h3{display:flex;align-items:center;gap:8px;margin:2px 0 8px;padding-bottom:5px;border-bottom:1px solid #c9a96a55;color:var(--gold);font-size:15px}
     .onsite-category h3 span{font-size:20px}
     .onsite-items{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-    .onsite-item{display:grid;grid-template-columns:52px minmax(0,1fr) 22px;align-items:center;gap:9px;min-height:76px;padding:8px;border:1px solid #ffffff20;border-radius:13px;background:#ffffff06;font-size:13px;transition:border-color .15s,background .15s}
+    .onsite-item{display:grid;grid-template-columns:64px minmax(0,1fr) 22px;align-items:center;gap:9px;min-height:80px;padding:8px;border:1px solid #ffffff20;border-radius:13px;background:#ffffff06;font-size:13px;transition:border-color .15s,background .15s}
     .onsite-item.selected{border-color:var(--gold);background:#c9a96a13}
-    .onsite-picture{display:grid;place-items:center;width:52px;height:52px;border:1px solid #c9a96a44;border-radius:12px;background:radial-gradient(circle at 30% 25%,#e0bd7550,#c9a96a0d 70%);font-size:30px}
+    .onsite-picture{position:relative;display:grid;place-items:center;width:64px;height:64px;overflow:hidden;border:1px solid #c9a96a66;border-radius:13px;background:radial-gradient(circle at 30% 25%,#e0bd7550,#c9a96a0d 70%)}
+    .onsite-picture img{width:100%;height:100%;object-fit:cover}
+    .onsite-picture span{display:none;position:absolute;inset:0;place-items:center;font-size:30px}
+    .onsite-picture img:not([src]),.onsite-picture img[src=""]{display:none}
+    .onsite-picture img[hidden]+span{display:grid}
     .onsite-copy{min-width:0;line-height:1.5}
     .onsite-copy strong{display:block;overflow-wrap:anywhere}
     .onsite-copy small{display:block;color:var(--muted);font-size:11px}
@@ -243,6 +247,29 @@
       if(category==="پیش غذا")return "🥣";
       return "🍽️";
     };
+    const categoryPhotos={
+      "پیتزاها":"photo-1513104890138-7c749659a591",
+      "غذای ایرانی":"photo-1546833999-b9f581a1996d",
+      "غذای فرنگی":"photo-1473093295043-cdd812d0e601",
+      "استیک، سوخاری و کالزونه":"photo-1544025162-d76694265947",
+      "برگر":"photo-1568901346375-23c9450c58cd",
+      "پیش غذا":"photo-1547592180-85f173990554",
+      "نوشیدنی گرم":"photo-1509042239860-f550ce710b93",
+      "نوشیدنی سرد":"photo-1517701604599-bb29b565090c",
+      "نوشیدنی طبیعی":"photo-1505252585461-04db1eb84625",
+      "شیک‌ها":"photo-1572490122747-3968b75cc699",
+      "اسموتی‌ها":"photo-1505252585461-04db1eb84625",
+      "موکتل‌ها":"photo-1544145945-f90425340c7e",
+      "دسرها":"photo-1578985545062-69928b1d9587",
+      "نوشیدنی":"photo-1544145945-f90425340c7e",
+      "چایخانه":"photo-1544787219-7f47ccb76574",
+      "دمنوش و چای":"photo-1544787219-7f47ccb76574",
+      "قلیان":"photo-1499961524705-bfd103e8a4c7"
+    };
+    const categoryPhotoUrl=category=>{
+      const photo=categoryPhotos[category];
+      return photo?`https://images.unsplash.com/${photo}?auto=format&fit=crop&w=160&h=160&q=78`:"";
+    };
     const pricedGroups=M.map(([category,note,items])=>({
       category,note,items:items.map(([name,price])=>({name,price:price==null?null:price*1000}))
         .filter(item=>item.price!=null)
@@ -267,9 +294,15 @@
         row.className="onsite-item";
         const picture=document.createElement("span");
         picture.className="onsite-picture";
-        picture.setAttribute("role","img");
-        picture.setAttribute("aria-label",item.name);
-        picture.textContent=menuEmoji(group.category,item.name);
+        const image=document.createElement("img");
+        image.src=categoryPhotoUrl(group.category);
+        image.alt=item.name;
+        image.loading="lazy";
+        const fallback=document.createElement("span");
+        fallback.setAttribute("aria-hidden","true");
+        fallback.textContent=menuEmoji(group.category,item.name);
+        image.addEventListener("error",()=>{image.hidden=true});
+        picture.append(image,fallback);
         const copy=document.createElement("span");
         copy.className="onsite-copy";
         const title=document.createElement("strong");
