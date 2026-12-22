@@ -24,15 +24,28 @@
     fieldset{display:grid;gap:14px;margin:0;padding:14px;border:1px solid var(--line);border-radius:12px}
     fieldset:disabled{opacity:.55}
     legend{padding:0 8px;color:var(--gold)}
-    #onsite-menu{padding:12px;border:1px solid var(--line);border-radius:10px}
-    .onsite-toggle{display:flex;grid-template-columns:auto 1fr;align-items:center;gap:8px;cursor:pointer}
+    #onsite-menu{padding:14px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,#13271c,#0b1710)}
+    .onsite-toggle{display:flex;grid-template-columns:auto 1fr;align-items:center;gap:10px;padding:10px 12px;border:1px solid #c9a96a66;border-radius:12px;background:#c9a96a12;cursor:pointer}
     .onsite-toggle input{width:20px;min-height:20px;margin:0;accent-color:var(--gold)}
     .onsite-toggle strong{color:var(--gold)}
+    #onsite-menu>p{margin:8px 4px;color:var(--muted);font-size:13px}
     #onsite-order-list[hidden]{display:none}
-    #onsite-order-list{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-    .onsite-item{display:grid;grid-template-columns:22px 1fr 64px;align-items:center;gap:6px;padding:7px;border:1px solid #ffffff20;border-radius:8px;font-size:12px}
-    .onsite-item input[type=checkbox]{width:20px;min-height:20px}
-    .onsite-item input[type=number]{min-height:38px}
+    #onsite-order-list{display:grid;gap:14px;margin-top:12px}
+    .onsite-nav{display:flex;gap:7px;overflow-x:auto;padding:2px 0 7px;scrollbar-width:thin}
+    .onsite-nav a{flex:none;padding:5px 11px;border:1px solid #c9a96a55;border-radius:30px;color:var(--gold);font-size:12px;text-decoration:none}
+    .onsite-category{scroll-margin-top:12px}
+    .onsite-category h3{display:flex;align-items:center;gap:8px;margin:2px 0 8px;padding-bottom:5px;border-bottom:1px solid #c9a96a55;color:var(--gold);font-size:15px}
+    .onsite-category h3 span{font-size:20px}
+    .onsite-items{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .onsite-item{display:grid;grid-template-columns:52px minmax(0,1fr) 22px;align-items:center;gap:9px;min-height:76px;padding:8px;border:1px solid #ffffff20;border-radius:13px;background:#ffffff06;font-size:13px;transition:border-color .15s,background .15s}
+    .onsite-item.selected{border-color:var(--gold);background:#c9a96a13}
+    .onsite-picture{display:grid;place-items:center;width:52px;height:52px;border:1px solid #c9a96a44;border-radius:12px;background:radial-gradient(circle at 30% 25%,#e0bd7550,#c9a96a0d 70%);font-size:30px}
+    .onsite-copy{min-width:0;line-height:1.5}
+    .onsite-copy strong{display:block;overflow-wrap:anywhere}
+    .onsite-copy small{display:block;color:var(--muted);font-size:11px}
+    .onsite-item input[type=checkbox]{width:21px;min-height:21px;margin:0;accent-color:var(--gold)}
+    .onsite-item input[type=number]{grid-column:2/4;width:100%;min-height:36px;padding:3px 8px}
+    .onsite-item input[type=number][disabled]{display:none}
     #result{min-height:28px;margin:0;text-align:center}
     #result.error{color:var(--error)}
     #result.success{color:var(--ok)}
@@ -66,7 +79,7 @@
     #lookup-form{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
     #lookup-form input,#lookup-form button{min-width:0}
     .back{text-align:center;margin:14px 0 0;font-size:13px}
-    @media(max-width:520px){main{margin:12px auto;padding:18px}.row,.invoice-fields,#order-list,#onsite-order-list{grid-template-columns:1fr}#lookup-form{grid-template-columns:1fr}.actions,.invoice-actions{flex-direction:column}}
+    @media(max-width:520px){main{margin:12px auto;padding:18px}.row,.invoice-fields,#order-list{grid-template-columns:1fr}.onsite-items{grid-template-columns:1fr}#lookup-form{grid-template-columns:1fr}.actions,.invoice-actions{flex-direction:column}}
   </style>
 </head>
 <body>
@@ -213,27 +226,85 @@
       items.filter(([,price]) => price != null).map(([name,price]) => ({category,name,price:price*1000}))
     );
     const onsiteList = document.getElementById("onsite-order-list");
-    orderChoices.forEach((item,index) => {
-      const row=document.createElement("label");
-      row.className="onsite-item";
-      const selected=document.createElement("input");
-      selected.type="checkbox";
-      selected.dataset.index=String(index);
-      selected.setAttribute("aria-label",`انتخاب ${item.name}`);
-      const title=document.createElement("span");
-      title.textContent=`${item.name} · ${item.category} · ${toman(item.price)}`;
-      const quantity=document.createElement("input");
-      quantity.type="number";
-      quantity.min="1";
-      quantity.max="20";
-      quantity.step="1";
-      quantity.value="1";
-      quantity.disabled=true;
-      quantity.setAttribute("aria-label",`تعداد ${item.name}`);
-      selected.addEventListener("change",()=>{quantity.disabled=!selected.checked});
-      row.append(selected,title,quantity);
-      onsiteList.append(row);
+    const menuEmoji = (category,name) => {
+      if(name.includes("پیتزا"))return "🍕";
+      if(name.includes("برگر"))return "🍔";
+      if(name.includes("کباب")||name.includes("ماهیچه")||name.includes("برگ")||name.includes("دیس"))return "🍢";
+      if(name.includes("سوخاری")||name.includes("استیک")||name.includes("کالزونه"))return "🍗";
+      if(name.includes("پاستا"))return "🍝";
+      if(name.includes("سالاد"))return "🥗";
+      if(name.includes("سیب‌زمینی"))return "🍟";
+      if(name.includes("کیک")||name.includes("چیزکیک")||name.includes("تیرامیسو")||name.includes("بستنی"))return "🍰";
+      if(category==="نوشیدنی گرم"||category==="دمنوش و چای"||category==="چایخانه")return "☕";
+      if(category==="نوشیدنی طبیعی")return "🍊";
+      if(category==="نوشیدنی سرد"||category==="موکتل‌ها"||category==="شیک‌ها"||category==="اسموتی‌ها")return "🥤";
+      if(category==="نوشیدنی")return "🧃";
+      if(category==="قلیان")return "🫖";
+      if(category==="پیش غذا")return "🥣";
+      return "🍽️";
+    };
+    const pricedGroups=M.map(([category,note,items])=>({
+      category,note,items:items.map(([name,price])=>({name,price:price==null?null:price*1000}))
+        .filter(item=>item.price!=null)
+    })).filter(group=>group.items.length);
+    const nav=document.createElement("nav");
+    nav.className="onsite-nav";
+    nav.setAttribute("aria-label","دسته‌بندی‌های منو");
+    pricedGroups.forEach((group,groupIndex)=>{
+      const section=document.createElement("section");
+      section.className="onsite-category";
+      section.id=`onsite-category-${groupIndex}`;
+      const heading=document.createElement("h3");
+      const icon=document.createElement("span");
+      icon.setAttribute("aria-hidden","true");
+      icon.textContent=menuEmoji(group.category,"");
+      heading.append(icon,document.createTextNode(group.category));
+      if(group.note){const note=document.createElement("small");note.textContent=group.note;heading.append(note)}
+      const grid=document.createElement("div");
+      grid.className="onsite-items";
+      group.items.forEach(item=>{
+        const row=document.createElement("label");
+        row.className="onsite-item";
+        const picture=document.createElement("span");
+        picture.className="onsite-picture";
+        picture.setAttribute("role","img");
+        picture.setAttribute("aria-label",item.name);
+        picture.textContent=menuEmoji(group.category,item.name);
+        const copy=document.createElement("span");
+        copy.className="onsite-copy";
+        const title=document.createElement("strong");
+        title.textContent=item.name;
+        const price=document.createElement("small");
+        price.textContent=toman(item.price);
+        copy.append(title,price);
+        const selected=document.createElement("input");
+        selected.type="checkbox";
+        selected.dataset.name=item.name;
+        selected.dataset.category=group.category;
+        selected.setAttribute("aria-label",`انتخاب ${item.name}`);
+        const quantity=document.createElement("input");
+        quantity.type="number";
+        quantity.min="1";
+        quantity.max="20";
+        quantity.step="1";
+        quantity.value="1";
+        quantity.disabled=true;
+        quantity.setAttribute("aria-label",`تعداد ${item.name}`);
+        selected.addEventListener("change",()=>{
+          quantity.disabled=!selected.checked;
+          row.classList.toggle("selected",selected.checked);
+        });
+        row.append(picture,copy,selected,quantity);
+        grid.append(row);
+      });
+      section.append(heading,grid);
+      const link=document.createElement("a");
+      link.href=`#${section.id}`;
+      link.textContent=group.category;
+      nav.append(link);
+      onsiteList.append(section);
     });
+    onsiteList.prepend(nav);
     const reservationDetails=document.getElementById("reservation-details");
     const onsiteToggle=document.getElementById("onsite-toggle");
     function updateMode(){
@@ -656,7 +727,7 @@
           const items=[...onsiteList.querySelectorAll(".onsite-item")].flatMap(row=>{
             const selected=row.querySelector('input[type="checkbox"]');
             if(!selected.checked)return [];
-            const item=orderChoices[Number(selected.dataset.index)];
+            const item={name:selected.dataset.name,category:selected.dataset.category};
             const quantity=Number(row.querySelector('input[type="number"]').value);
             if(!Number.isInteger(quantity)||quantity<1||quantity>20)
               throw new Error(`تعداد «${item.name}» باید بین ۱ تا ۲۰ باشد.`);
