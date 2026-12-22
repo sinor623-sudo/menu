@@ -25,7 +25,10 @@
     fieldset:disabled{opacity:.55}
     legend{padding:0 8px;color:var(--gold)}
     #onsite-menu{padding:12px;border:1px solid var(--line);border-radius:10px}
-    #onsite-menu[hidden]{display:none}
+    .onsite-toggle{display:flex;grid-template-columns:auto 1fr;align-items:center;gap:8px;cursor:pointer}
+    .onsite-toggle input{width:20px;min-height:20px;margin:0;accent-color:var(--gold)}
+    .onsite-toggle strong{color:var(--gold)}
+    #onsite-order-list[hidden]{display:none}
     #onsite-order-list{display:grid;grid-template-columns:1fr 1fr;gap:6px}
     .onsite-item{display:grid;grid-template-columns:22px 1fr 64px;align-items:center;gap:6px;padding:7px;border:1px solid #ffffff20;border-radius:8px;font-size:12px}
     .onsite-item input[type=checkbox]{width:20px;min-height:20px}
@@ -73,12 +76,6 @@
       <p>درخواست شما برای تأیید مدیر ثبت می‌شود. در صورت تأیید، شماره میز و اطلاعات واریز در کارت رزرو نمایش داده خواهد شد.</p>
     </header>
     <form id="booking-form">
-      <label>نوع درخواست
-        <select name="mode">
-          <option value="reservation">رزرو میز آنلاین</option>
-          <option value="onsite">انتخاب منوی حضوری و دریافت شماره</option>
-        </select>
-      </label>
       <label>نام و نام خانوادگی
         <input name="name" autocomplete="name" maxlength="80" required>
       </label>
@@ -109,10 +106,12 @@
         </label>
       </div>
       </fieldset>
-      <section id="onsite-menu" hidden>
-        <h2>منوی سفارش حضوری</h2>
+      <section id="onsite-menu">
+        <label class="onsite-toggle"><input id="onsite-toggle" type="checkbox">
+          <strong>سفارش حضوری از منو (بدون رزرو میز)</strong>
+        </label>
         <p>اقلام و تعداد را انتخاب کنید؛ پس از ثبت سفارش، شماره پیگیری صادر می‌شود.</p>
-        <div id="onsite-order-list"></div>
+        <div id="onsite-order-list" hidden></div>
       </section>
       <button id="submit" type="submit">ارسال درخواست رزرو</button>
       <p id="result" role="status" aria-live="polite"></p>
@@ -236,14 +235,14 @@
       onsiteList.append(row);
     });
     const reservationDetails=document.getElementById("reservation-details");
-    const onsiteSection=document.getElementById("onsite-menu");
+    const onsiteToggle=document.getElementById("onsite-toggle");
     function updateMode(){
-      const onsite=form.elements.mode.value==="onsite";
+      const onsite=onsiteToggle.checked;
       reservationDetails.disabled=onsite;
-      onsiteSection.hidden=!onsite;
+      onsiteList.hidden=!onsite;
       submit.textContent=onsite?"ثبت سفارش حضوری و صدور شماره پیگیری":"ارسال درخواست رزرو";
     }
-    form.elements.mode.addEventListener("change",updateMode);
+    onsiteToggle.addEventListener("change",updateMode);
     updateMode();
 
     orderChoices.forEach((item,index) => {
@@ -653,7 +652,7 @@
       submit.disabled = true;
       try {
         const phone=phoneValue(form.elements.phone.value);
-        if(form.elements.mode.value==="onsite"){
+        if(onsiteToggle.checked){
           const items=[...onsiteList.querySelectorAll(".onsite-item")].flatMap(row=>{
             const selected=row.querySelector('input[type="checkbox"]');
             if(!selected.checked)return [];
