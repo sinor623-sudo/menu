@@ -575,11 +575,14 @@ class Beverly:
                                        "ON m.id=o.item_id JOIN bookings b ON b.id=o.booking_id WHERE " + cond +
                                        " GROUP BY m.id ORDER BY qty DESC", start, end)}
 
-    def search(self, q):
+    def search(self, q, name_only=False):
         q = q.strip()
         if not q:
             return []
         with self.lock:
+            if name_only:
+                return self.rows("SELECT * FROM bookings WHERE name LIKE ? ORDER BY day DESC, start LIMIT 30",
+                                 f"%{q}%")
             return self.rows("SELECT * FROM bookings WHERE name LIKE ? OR phone LIKE ? ORDER BY day DESC, start LIMIT 30",
                              f"%{q}%", f"%{q}%")
 
@@ -946,6 +949,7 @@ select{background:#fffaf3;color:var(--palm);font-weight:700}
 <label>تعداد نفرات<input id="guests" inputmode="numeric"></label><label>مبلغ کل (ریال)<input id="total" inputmode="numeric"></label></div>
 <label>بیعانه (ریال)<input id="deposit" inputmode="numeric"></label><div id="ord"></div><p id="left"></p><div id="err"></div>
 <div class="bar"><button id="kitchen">ارسال و چاپ برای آشپزخانه</button><button id="move">انتقال به میز دیگر</button></div><div class="bar"><button data-s="reserved">رزرو</button><button data-s="busy">پر شد</button><button data-s="settled">تسویه شد</button><button id="free">پایان این رزرو</button><button id="clear">خالی کردن میز</button><button id="order"></button></div>
+<div class="bar"><button id="save-details">ذخیره ویرایش مشخصات مشتری</button><button id="customer-invoice">چاپ فاکتور مشتری</button></div>
 <div class="bar"><button id="card">چاپ کارت میز</button><button id="edit">ویرایش میز</button><button id="del">حذف میز</button><button class="on" id="close">بستن</button></div></dialog>
 
 <dialog id="tbox"><h2>مشخصات میز</h2><label id="nl">شماره‌ی میز<input id="newno" inputmode="numeric"></label><label>تعداد صندلی هر میز<input id="seats" inputmode="numeric"></label><label id="cl">چند میز اضافه شود؟<input id="count" inputmode="numeric"></label>
@@ -962,7 +966,7 @@ select{background:#fffaf3;color:var(--palm);font-weight:700}
 <select id="csort"><option value="visits">بیشترین رزرو</option><option value="last">آخرین مراجعه</option><option value="name">نام</option></select></div>
 <div id="cbody"></div><div class="bar"><button class="on" id="cprint">چاپ گزارش</button><button id="cclose">بستن</button></div></dialog>
 <dialog id="rep"><div id="rbody"></div><div class="bar"><button class="on" id="rprint">چاپ گزارش</button><button id="rshare">ارسال خلاصه</button><button id="rclose">بستن</button></div></dialog>
-<dialog id="sbox"><label>نام یا شماره تلفن<input id="q"></label><div id="found"></div><div class="bar"><button class="on" id="sclose">بستن</button></div></dialog>
+<dialog id="sbox"><label>جستجوی نام مشتری یا شماره تلفن<select id="search-kind"><option value="name">نام مشتری</option><option value="both">نام یا شماره تلفن</option></select><input id="q" placeholder="نام مشتری را بنویسید"></label><div id="found"></div><div class="bar"><button class="on" id="sclose">بستن</button></div></dialog>
 <dialog id="mbox"><h2>منوی پک‌ها</h2><div id="mlist"></div><hr>
 <label>نام آیتم<input id="mname"></label><label>قیمت (ریال)<input id="mprice" inputmode="numeric"></label>
 <label>توضیح (همراه با پک)<input id="mnote"></label><label>ظرفیت روزانه (خالی = نامحدود)<input id="mcap" inputmode="numeric"></label>
@@ -981,7 +985,7 @@ select{background:#fffaf3;color:var(--palm);font-weight:700}
 <label>میز VIP<input id="pv" inputmode="numeric" value="۴"></label><label>ظرفیت هر VIP<input id="ps" inputmode="numeric" value="۶"></label></div>
 <div id="perr" style="color:#a8324a;font-weight:700"></div><div class="bar"><button class="on" id="pgo">اعمال چیدمان</button><button id="pclose">بستن</button></div></dialog>
 <dialog id="lst"><div class="bar"><select id="lrange"><option value="day">همین روز</option><option value="week">۷ روز از این روز</option><option value="month">ماه شمسی این روز</option></select></div>
-<div id="lbody"></div><div class="bar"><button class="on" id="lprint">چاپ فهرست</button><button id="lclose">بستن</button></div></dialog>
+<div id="lbody"></div><div class="bar"><button class="on" id="lprint">چاپ فهرست</button><button id="lprint-invoices">چاپ فاکتورهای انتخاب‌شده</button><button id="lclose">بستن</button></div></dialog>
 <dialog id="bkbox"><h2>بازگردانی از بکاپ</h2><p>اطلاعات فعلی با بکاپ انتخابی جایگزین می‌شود. از وضعیت فعلی هم یک نسخه‌ی احتیاطی ساخته می‌شود. رمز ورود تغییر نمی‌کند.</p><div id="bklist"></div><div class="bar"><button class="on" id="bkclose">بستن</button></div></dialog>
 <dialog id="elbox"><h2 id="elt"></h2><div class="bar"><button id="elwp">عریض‌تر</button><button id="elwm">باریک‌تر</button><button id="elhp">بلندتر</button><button id="elhm">کوتاه‌تر</button></div><div class="bar"><button id="elrot">چرخاندن</button><button id="eldel">حذف</button><button class="on" id="elclose">بستن</button></div></dialog>
 <dialog id="pdlg"><div class="bar"><select id="prange"><option value="back7">۷ روز تا همین روز</option><option value="next7">۷ روز از همین روز</option><option value="month">ماه شمسی همین روز</option></select></div><div id="pdbody"></div><div class="bar"><button class="on" id="pdprint">چاپ گزارش</button><button id="pdclose">بستن</button></div></dialog>
@@ -1062,7 +1066,7 @@ function draw(t,s){
   const by=sh==='bar'?26:cy;
   return `<svg viewBox="0 0 ${W} 160">${ch}${extra}${top}${pl}${food}${candle}<circle cx="${c}" cy="${by}" r="16" fill="#0f3d33"/><text x="${c}" y="${by+7}" text-anchor="middle" font-size="19" fill="#fff" transform="rotate(${-(t.rot||0)} ${c} ${by})">${fa(t.no)}</text></svg>`;
 }
-const find=async q=>(await fetch('/api/search?q='+encodeURIComponent(q))).json();
+const find=async(q,nameOnly=false)=>(await fetch('/api/search?q='+encodeURIComponent(q)+(nameOnly?'&name_only=1':''))).json();
 async function loyalty(){
   const phone=num($('phone').value), id=booking?.id; $('loyal').textContent='';
   if(phone.length<7)return;
@@ -1115,7 +1119,7 @@ function money(el){const n=num(el.value).replace(/\D/g,'');el.value=n?fa(n):''}
 function select(b){
   booking=b; showOrders();
   for(const k of ['name','phone','occasion','insta','start','finish','guests','total','deposit'])$(k).value=b?.[k]??'';
-  money($('total'));$('ttl').value=b?.title??'';$('card').disabled=!b;for(const k of ['guests','start','finish','phone'])$(k).value=pd($(k).value);if(b&&!hasTime(b)){$('start').value='';$('finish').value=''}loyalty(); $('contact').hidden=!(b&&b.phone);money($('deposit'));$('free').disabled=$('order').disabled=!b; $('order').textContent=b?.sent?'سفارش رفته ✓ (لغو)':'ثبت: سفارش رفت'; $('err').textContent=''; remain();
+  money($('total'));$('ttl').value=b?.title??'';$('card').disabled=$('save-details').disabled=$('customer-invoice').disabled=!b;for(const k of ['guests','start','finish','phone'])$(k).value=pd($(k).value);if(b&&!hasTime(b)){$('start').value='';$('finish').value=''}loyalty(); $('contact').hidden=!(b&&b.phone);money($('deposit'));$('free').disabled=$('order').disabled=!b; $('order').textContent=b?.sent?'سفارش رفته ✓ (لغو)':'ثبت: سفارش رفت'; $('err').textContent=''; remain();
   [...$('list').children].forEach(x=>x.className=x.dataset.id==(b?.id||0)?'on':'');
 }
 function remain(){$('left').textContent=booking?.status==='settled'?'تسویه کامل شده':'مانده: '+fa(Math.max((+num($('total').value)||0)-(+num($('deposit').value)||0),0))+' ریال'}
@@ -1130,8 +1134,13 @@ async function send(url,data,err){
   if(!r.ok){$(err).textContent=(await r.json()).error;return}
   $('box').close();$('tbox').close();load();
 }
-document.querySelectorAll('[data-s]').forEach(btn=>btn.onclick=()=>send('/api/save',{id:booking?.id,table_no:table.no,day:iso(day),status:btn.dataset.s,
-  name:$('name').value,title:$('ttl').value,phone:num($('phone').value),occasion:$('occasion').value,insta:$('insta').value,start:num($('start').value),finish:num($('finish').value),guests:num($('guests').value),total:num($('total').value),deposit:num($('deposit').value)},'err'));
+async function saveBooking(status){
+  return send('/api/save',{id:booking?.id,table_no:table.no,day:iso(day),status:status||booking?.status||'reserved',
+    name:$('name').value,title:$('ttl').value,phone:num($('phone').value),occasion:$('occasion').value,insta:$('insta').value,
+    start:num($('start').value),finish:num($('finish').value),guests:num($('guests').value),total:num($('total').value),deposit:num($('deposit').value)},'err');
+}
+document.querySelectorAll('[data-s]').forEach(btn=>btn.onclick=()=>saveBooking(btn.dataset.s));
+$('save-details').onclick=()=>booking&&saveBooking(booking.status);
 $('free').onclick=()=>confirm('این رزرو پایان یافته و میز خالی شود؟')&&send('/api/free',{id:booking.id},'err');
 $('del').onclick=()=>confirm('میز حذف شود؟')&&send('/api/delete-table',{no:table.no},'err');
 let editing=0;
@@ -1173,6 +1182,28 @@ $('clearall').onclick=()=>clearTables(tables,0,'همه میزهای همه سا�
 ['guests','seats','count'].forEach(k=>$(k).oninput=e=>e.target.value=pd(num(e.target.value)));
 ['start','finish'].forEach(k=>$(k).oninput=e=>{const n=num(e.target.value).replace(/\D/g,'').slice(0,4);e.target.value=pd(n.length>2?n.slice(0,-2)+':'+n.slice(-2):n)});
 function printPage(html){$('print').innerHTML=html;document.querySelectorAll('dialog').forEach(d=>d.close());setTimeout(()=>window.print(),300)}
+function customerInvoiceHtml(b, orders, tableNo){
+  const amount=Number(b.total)||0, deposit=Number(b.deposit)||0;
+  return `<section class="customer-invoice">
+    <h2>فاکتور مشتری | کافه رستوران بورلی</h2>
+    <p>مشتری: ${esc(b.title?b.title+' ':'')}${esc(b.name)} · تلفن: ${pd(esc(b.phone||'—'))}</p>
+    <p>میز ${fa(tableNo)} · ${jal(new Date(b.day+'T12:00'),{weekday:'long',day:'numeric',month:'long',year:'numeric'})}${hasTime(b)?' · '+pd(b.start)+' تا '+pd(b.finish):''}</p>
+    <table><tr><th>شرح</th><th>تعداد</th><th>مبلغ</th></tr>
+    ${orders.map(o=>`<tr><td>${esc(o.name)}</td><td>${fa(o.qty)}</td><td>${fa(o.qty*o.price)} ریال</td></tr>`).join('')}
+    <tr><th colspan="2">جمع</th><th>${fa(amount)} ریال</th></tr>
+    <tr><td colspan="2">بیعانه</td><td>${fa(deposit)} ریال</td></tr>
+    <tr><th colspan="2">مانده</th><th>${fa(Math.max(amount-deposit,0))} ریال</th></tr></table>
+    <p>با سپاس از انتخاب کافه رستوران بورلی</p></section>`;
+}
+const invoicePrintStyle='<style>@media print{.customer-invoice{page-break-after:always;break-after:page}.customer-invoice:last-child{page-break-after:auto;break-after:auto}.customer-invoice{font:15px Tahoma;color:#111;direction:rtl}.customer-invoice h2{text-align:center}.customer-invoice table{width:100%;border-collapse:collapse}.customer-invoice th,.customer-invoice td{border:1px solid #444;padding:8px;text-align:center}}</style>';
+async function printCustomerInvoice(b, tableNo){
+  try{
+    const response=await fetch('/api/orders?booking='+b.id);
+    if(!response.ok)throw new Error('دریافت سفارش برای فاکتور ناموفق بود');
+    printPage(invoicePrintStyle+customerInvoiceHtml(b,await response.json(),tableNo));
+  }catch(error){alert(error.message||'چاپ فاکتور انجام نشد')}
+}
+$('customer-invoice').onclick=()=>booking&&printCustomerInvoice(booking,table.no);
 $('card').onclick=()=>{const face=`<div class="tent">${booking.occasion?`<div class="seal">${booking.occasion==='تولد'?'★':booking.occasion.includes('سالگرد')?'♥':'✦'}</div>`:'<img class="lg" src="/logo.png" alt="">'}<h1>کافه رستوران بورلی</h1><p>خوش آمدید<br>حضور شما، زیبایی امروز ماست</p><p>این میز با افتخار رزرو شده است برای</p><div class="hon">${esc(booking.title||'جناب آقای / سرکار خانم')}</div><div class="who" ${booking.name.length>14?'style="font-size:34px"':''}>${esc(booking.name)}</div>${booking.occasion?`<p><b>${booking.occasion==='تولد'?'تولدتان مبارک، سالی پر از شادی برایتان':booking.occasion.includes('سالگرد')?'سالگرد پیوندتان مبارک، عشقتان پایدار':esc(booking.occasion)+' شما مبارک'}</b></p>`:''}<p>${$('pick').textContent}${hasTime(booking)?'<br>از ساعت '+pd(booking.start)+' تا '+pd(booking.finish):''}</p><div class="no">میز شماره ${fa(table.no)}</div><p>لحظاتی دلنشین و نوش جان برایتان آرزومندیم</p></div>`;
   printPage(`<div class="flip">${face}</div><div class="fold">از اینجا تا کنید</div>${face}`)};
 async function reportHtml(){
@@ -1202,9 +1233,11 @@ function listRange(k){
   if(k==='month')while(jday(shift(e,1))!==1)e=shift(e,1);
   return [f,e];
 }
+let listCache=[];
 async function listHtml(){
   const [f,e]=listRange($('lrange').value);
   const rows=await (await fetch(`/api/bookings?from=${iso(f)}&to=${iso(e)}`)).json();
+  listCache=rows;
   const owe=b=>b.status==='settled'?0:Math.max(b.total-b.deposit,0), sum=g=>rows.reduce((a,b)=>a+g(b),0), R=n=>fa(n)+' ریال';
   const head=`<h2>فهرست رزروها</h2><p>${fullDate(f)}${iso(f)===iso(e)?'':' تا '+fullDate(e)}</p>
 <div class="rcards"><div class="rc">رزروها<b>${fa(rows.length)}</b></div><div class="rc">تعداد نفرات<b>${fa(sum(b=>b.guests))}</b></div><div class="rc">بیعانه‌ی دریافتی<b>${R(sum(b=>b.deposit))}</b></div><div class="rc">مانده<b>${R(sum(owe))}</b></div></div>`;
@@ -1213,13 +1246,26 @@ async function listHtml(){
   return head+days.map(dk=>{
     const list=rows.filter(b=>b.day===dk);
     return `<h3>${fullDate(new Date(dk+'T12:00'))} (${fa(list.length)} رزرو، ${fa(list.reduce((a,b)=>a+b.guests,0))} نفر)</h3>
-<table><tr><th>میز</th><th>سالن</th><th>مهمان</th><th>تلفن</th><th>نفر</th><th>وضعیت</th><th>بیعانه</th></tr>`+list.map(b=>
-      `<tr><td>${fa(b.table_no)}</td><td>${esc(b.hall||'')}</td><td>${esc(b.name)}${hasTime(b)?'<br><small>'+pd(b.start)+' تا '+pd(b.finish)+'</small>':''}${b.occasion?'<br><small>'+esc(b.occasion)+'</small>':''}</td><td>${pd(esc(b.phone||''))}</td><td>${fa(b.guests)}</td><td>${NAMES[b.status]}${b.sent?' ✓':''}</td><td>${fa(b.deposit)}</td></tr>`).join('')+'</table>';
+<table><tr><th>فاکتور</th><th>میز</th><th>سالن</th><th>مهمان</th><th>تلفن</th><th>نفر</th><th>وضعیت</th><th>بیعانه</th></tr>`+list.map(b=>
+      `<tr><td><input class="invoice-select" type="checkbox" value="${b.id}" aria-label="انتخاب فاکتور ${esc(b.name)}"></td><td>${fa(b.table_no)}</td><td>${esc(b.hall||'')}</td><td>${esc(b.name)}${hasTime(b)?'<br><small>'+pd(b.start)+' تا '+pd(b.finish)+'</small>':''}${b.occasion?'<br><small>'+esc(b.occasion)+'</small>':''}</td><td>${pd(esc(b.phone||''))}</td><td>${fa(b.guests)}</td><td>${NAMES[b.status]}${b.sent?' ✓':''}</td><td>${fa(b.deposit)}</td></tr>`).join('')+'</table>';
   }).join('');
 }
 $('lister').onclick=async()=>{$('lbody').innerHTML=await listHtml();$('lst').showModal();$('lst').scrollTop=0};
 $('lrange').onchange=async()=>{$('lbody').innerHTML=await listHtml()};
 $('lprint').onclick=()=>printPage($('lbody').innerHTML); $('lclose').onclick=()=>$('lst').close();
+$('lprint-invoices').onclick=async()=>{
+  const selected=new Set([...document.querySelectorAll('.invoice-select:checked')].map(x=>Number(x.value)));
+  const rows=listCache.filter(b=>selected.has(Number(b.id)));
+  if(!rows.length){alert('برای چاپ، دست‌کم یک فاکتور را انتخاب کنید');return}
+  try{
+    const pages=await Promise.all(rows.map(async b=>{
+      const response=await fetch('/api/orders?booking='+b.id);
+      if(!response.ok)throw new Error(`دریافت سفارش میز ${b.table_no} ناموفق بود`);
+      return customerInvoiceHtml(b,await response.json(),b.table_no);
+    }));
+    printPage(invoicePrintStyle+pages.join(''));
+  }catch(error){alert(error.message||'چاپ فاکتورها انجام نشد')}
+};
 $('report').onclick=async()=>{$('rbody').innerHTML=await reportHtml();$('rep').showModal();$('rep').scrollTop=0};
 $('rprint').onclick=()=>printPage($('rbody').innerHTML);
 $('rclose').onclick=()=>$('rep').close();
@@ -1249,8 +1295,9 @@ $('name').onchange=async()=>{
 };
 $('find').onclick=()=>{$('q').value='';$('found').textContent='';$('sbox').showModal()};
 $('sclose').onclick=()=>$('sbox').close();
-$('q').oninput=async()=>{
-  const q=num($('q').value), list=await find(/^\d+$/.test(q)?q:$('q').value);
+$('q').oninput=$('search-kind').onchange=async()=>{
+  const raw=$('q').value.trim(), q=num(raw), nameOnly=$('search-kind').value==='name';
+  const list=await find(!nameOnly&&/^\d+$/.test(q)?q:raw,nameOnly);
   $('found').replaceChildren(...list.map(b=>{const x=document.createElement('button');
     x.textContent=`${b.name} ${pd(b.phone)}، ${jal(new Date(b.day+'T12:00'),{day:'numeric',month:'long',year:'numeric'})} ${hasTime(b)?'ساعت '+pd(b.start)+'،':''} میز ${fa(b.table_no)}${b.active?'':' (بسته شده)'}`;
     x.onclick=async()=>{day=new Date(b.day+'T12:00');$('sbox').close();await load();const t=tables.find(t=>t.no===b.table_no);if(t&&b.active){openTable(t);select(t.bookings.find(y=>y.id===b.id))}};return x}));
@@ -1281,7 +1328,7 @@ async function loadCloudInbox(){
       const card=document.createElement('section');card.className='orow';
       const payload=event.payload||{},parts=Array.isArray(payload.items)?payload.items:[];
       const details=document.createElement('div');
-      details.textContent=`${event.invoice_number} · نسخه ${fa(event.revision)} · ${event.event_type==='new'?'جدید':event.event_type==='amended'?'اصلاحی':'ابطالی'} · ${payload.name||'مهمان'} · ${payload.code||''} · جمع ${fa(payload.total_toman||0)} تومان · واریزی ${fa(payload.paid_toman||0)} تومان${parts.length?' · '+parts.map(x=>`${x.name} × ${fa(x.quantity)}`).join('، '):''}`;
+      details.textContent=`${event.invoice_number} · نسخه ${fa(event.revision)} · ${event.event_type==='new'?'جدید':event.event_type==='amended'?'اصلاحی':'ابطالی'} · ${payload.order_type==='onsite'?'سفارش حضوری · ':''}${payload.name||'مهمان'} · ${payload.code||''} · جمع ${fa(payload.total_toman||0)} تومان · واریزی ${fa(payload.paid_toman||0)} تومان${parts.length?' · '+parts.map(x=>`${x.name} × ${fa(x.quantity)}`).join('، '):''}`;
       card.append(details);
       if(payload.receipt_filename){
         const receipt=document.createElement('button');receipt.textContent='دانلود رسید';
@@ -1907,7 +1954,8 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/api/orders":
             self.reply(self.app.orders(int(parse_qs(url.query).get("booking", ["0"])[0])))
         elif url.path == "/api/search":
-            self.reply(self.app.search(parse_qs(url.query).get("q", [""])[0]))
+            q = parse_qs(url.query)
+            self.reply(self.app.search(q.get("q", [""])[0], q.get("name_only", ["0"])[0] == "1"))
         elif url.path == "/api/customers":
             self.reply(self.app.customers())
         elif url.path == "/api/layouts":

@@ -21,6 +21,15 @@
     input:focus,select:focus{outline:2px solid var(--gold);outline-offset:1px}
     button{min-height:48px;margin-top:3px;border:0;border-radius:10px;background:var(--gold);color:#152219;font:700 16px Tahoma,sans-serif;cursor:pointer}
     button:disabled{opacity:.6;cursor:wait}
+    fieldset{display:grid;gap:14px;margin:0;padding:14px;border:1px solid var(--line);border-radius:12px}
+    fieldset:disabled{opacity:.55}
+    legend{padding:0 8px;color:var(--gold)}
+    #onsite-menu{padding:12px;border:1px solid var(--line);border-radius:10px}
+    #onsite-menu[hidden]{display:none}
+    #onsite-order-list{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    .onsite-item{display:grid;grid-template-columns:22px 1fr 64px;align-items:center;gap:6px;padding:7px;border:1px solid #ffffff20;border-radius:8px;font-size:12px}
+    .onsite-item input[type=checkbox]{width:20px;min-height:20px}
+    .onsite-item input[type=number]{min-height:38px}
     #result{min-height:28px;margin:0;text-align:center}
     #result.error{color:var(--error)}
     #result.success{color:var(--ok)}
@@ -54,7 +63,7 @@
     #lookup-form{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
     #lookup-form input,#lookup-form button{min-width:0}
     .back{text-align:center;margin:14px 0 0;font-size:13px}
-    @media(max-width:520px){main{margin:12px auto;padding:18px}.row,.invoice-fields,#order-list{grid-template-columns:1fr}#lookup-form{grid-template-columns:1fr}.actions,.invoice-actions{flex-direction:column}}
+    @media(max-width:520px){main{margin:12px auto;padding:18px}.row,.invoice-fields,#order-list,#onsite-order-list{grid-template-columns:1fr}#lookup-form{grid-template-columns:1fr}.actions,.invoice-actions{flex-direction:column}}
   </style>
 </head>
 <body>
@@ -64,12 +73,20 @@
       <p>درخواست شما برای تأیید مدیر ثبت می‌شود. در صورت تأیید، شماره میز و اطلاعات واریز در کارت رزرو نمایش داده خواهد شد.</p>
     </header>
     <form id="booking-form">
+      <label>نوع درخواست
+        <select name="mode">
+          <option value="reservation">رزرو میز آنلاین</option>
+          <option value="onsite">انتخاب منوی حضوری و دریافت شماره</option>
+        </select>
+      </label>
       <label>نام و نام خانوادگی
         <input name="name" autocomplete="name" maxlength="80" required>
       </label>
       <label>شماره تماس
         <input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="۰۹۱۲۳۴۵۶۷۸۹" required>
       </label>
+      <fieldset id="reservation-details">
+        <legend>جزئیات رزرو میز</legend>
       <div class="row">
         <label>تاریخ شمسی
           <select name="day" required></select>
@@ -91,6 +108,12 @@
           </select>
         </label>
       </div>
+      </fieldset>
+      <section id="onsite-menu" hidden>
+        <h2>منوی سفارش حضوری</h2>
+        <p>اقلام و تعداد را انتخاب کنید؛ پس از ثبت سفارش، شماره پیگیری صادر می‌شود.</p>
+        <div id="onsite-order-list"></div>
+      </section>
       <button id="submit" type="submit">ارسال درخواست رزرو</button>
       <p id="result" role="status" aria-live="polite"></p>
     </form>
@@ -118,7 +141,7 @@
           <button id="void-invoice" type="button" disabled>ابطال فاکتور</button>
         </div>
       </section>
-      <p class="terms">در صورت لغو رزرو کمتر از ۲۴ ساعت مانده به زمان آن، وجه واریزی مسترد نمی‌شود.</p>
+      <p id="ticket-terms" class="terms">در صورت لغو رزرو کمتر از ۲۴ ساعت مانده به زمان آن، وجه واریزی مسترد نمی‌شود.</p>
       <div class="actions"><button id="save-ticket" type="button">دانلود کارت رزرو</button><button id="share-ticket" type="button">اشتراک‌گذاری کارت</button></div>
     </section>
     <section id="lookup">
@@ -190,6 +213,38 @@
     const orderChoices = M.flatMap(([category,,items]) =>
       items.filter(([,price]) => price != null).map(([name,price]) => ({category,name,price:price*1000}))
     );
+    const onsiteList = document.getElementById("onsite-order-list");
+    orderChoices.forEach((item,index) => {
+      const row=document.createElement("label");
+      row.className="onsite-item";
+      const selected=document.createElement("input");
+      selected.type="checkbox";
+      selected.dataset.index=String(index);
+      selected.setAttribute("aria-label",`انتخاب ${item.name}`);
+      const title=document.createElement("span");
+      title.textContent=`${item.name} · ${item.category} · ${toman(item.price)}`;
+      const quantity=document.createElement("input");
+      quantity.type="number";
+      quantity.min="1";
+      quantity.max="20";
+      quantity.step="1";
+      quantity.value="1";
+      quantity.disabled=true;
+      quantity.setAttribute("aria-label",`تعداد ${item.name}`);
+      selected.addEventListener("change",()=>{quantity.disabled=!selected.checked});
+      row.append(selected,title,quantity);
+      onsiteList.append(row);
+    });
+    const reservationDetails=document.getElementById("reservation-details");
+    const onsiteSection=document.getElementById("onsite-menu");
+    function updateMode(){
+      const onsite=form.elements.mode.value==="onsite";
+      reservationDetails.disabled=onsite;
+      onsiteSection.hidden=!onsite;
+      submit.textContent=onsite?"ثبت سفارش حضوری و صدور شماره پیگیری":"ارسال درخواست رزرو";
+    }
+    form.elements.mode.addEventListener("change",updateMode);
+    updateMode();
 
     orderChoices.forEach((item,index) => {
       const row = document.createElement("label");
@@ -479,13 +534,19 @@
         rejected: "درخواست رزرو پذیرفته نشد",
         cancelled: "درخواست رزرو لغو شد"
       };
-      document.getElementById("ticket-state").textContent = state[data.status] || "وضعیت رزرو در انتظار به‌روزرسانی است";
+      document.getElementById("ticket-state").textContent = data.onsite
+        ? "سفارش حضوری ثبت شد؛ شماره پیگیری را برای پیگیری نگه دارید."
+        : state[data.status] || "وضعیت رزرو در انتظار به‌روزرسانی است";
       const fields = [
         ["مهمان", data.name],
+        ...(data.onsite ? [["نوع", "سفارش حضوری"]] : []),
         ["تاریخ", formatDate(data.day)],
         ["ساعت", displayTime(data.start_minute)],
         ["تعداد نفرات", persianNumber(data.guests)],
         ...(data.table_no ? [["میز", persianNumber(data.table_no)]] : []),
+        ...(Array.isArray(data.items) && data.items.length
+          ? [["سفارش", data.items.map(item => `${item.name} × ${persianNumber(item.quantity)}`).join("، ")]]
+          : []),
         ["مبلغ بیعانه", `${persianNumber(Math.round((data.required_deposit || 0) / 10).toLocaleString("en-US"))} تومان`]
       ];
       document.getElementById("ticket-details").replaceChildren(...fields.map(([label, value]) => {
@@ -502,8 +563,9 @@
       payment.textContent = payment.hidden ? "" : `اطلاعات واریز\n${data.payment_info}`;
       const invoiceBuilder = document.getElementById("invoice-builder");
       const confirmed = ["reserved","busy","settled"].includes(data.status);
-      invoiceBuilder.hidden = !confirmed;
-      if (confirmed) {
+      invoiceBuilder.hidden = !confirmed || Boolean(data.onsite);
+      document.getElementById("ticket-terms").hidden=Boolean(data.onsite);
+      if (confirmed && !data.onsite) {
         document.getElementById("invoice-status").textContent="در حال دریافت فاکتور ذخیره‌شده…";
       } else {
         serverInvoiceEditable=false;
@@ -535,7 +597,7 @@
         document.getElementById("invoice-reference").textContent="";
       }
       renderTicket(data);
-      if(["reserved","busy","settled"].includes(data.status)){
+      if(["reserved","busy","settled"].includes(data.status) && !data.onsite){
         try {
           await loadInvoice();
           document.getElementById("invoice-status").textContent=invoiceDirty
@@ -590,9 +652,31 @@
       result.className = "";
       submit.disabled = true;
       try {
+        const phone=phoneValue(form.elements.phone.value);
+        if(form.elements.mode.value==="onsite"){
+          const items=[...onsiteList.querySelectorAll(".onsite-item")].flatMap(row=>{
+            const selected=row.querySelector('input[type="checkbox"]');
+            if(!selected.checked)return [];
+            const item=orderChoices[Number(selected.dataset.index)];
+            const quantity=Number(row.querySelector('input[type="number"]').value);
+            if(!Number.isInteger(quantity)||quantity<1||quantity>20)
+              throw new Error(`تعداد «${item.name}» باید بین ۱ تا ۲۰ باشد.`);
+            return [{name:item.name,category:item.category,quantity,unit_price_toman:item.price}];
+          });
+          if(!items.length)throw new Error("برای سفارش حضوری دست‌کم یک قلم از منو انتخاب کنید.");
+          const data=await callRpc("create_onsite_order",{
+            p_name:form.elements.name.value.trim(),p_phone:phone,p_items:items
+          });
+          result.textContent=`سفارش حضوری ثبت شد. شماره پیگیری شما: ${data.code}`;
+          result.className="success";
+          await lookup(data.code,phone);
+          if(pollTimer){clearInterval(pollTimer);pollTimer=null}
+          ticket.scrollIntoView({behavior:"smooth",block:"center"});
+          return;
+        }
         const payload = {
           p_name: form.elements.name.value.trim(),
-          p_phone: phoneValue(form.elements.phone.value),
+          p_phone: phone,
           p_day: dateSelect.value,
           p_start_minute: Number(timeSelect.value),
           p_duration_minutes: Number(form.elements.duration.value),
@@ -611,11 +695,9 @@
         if (!response.ok) throw new Error(data.message || data.error || "رزرو ثبت نشد؛ دوباره تلاش کنید.");
         result.textContent = `درخواست ثبت شد. شماره پیگیری شما: ${data.code}`;
         result.className = "success";
-        activeCode = data.code;
-        activePhone = payload.p_phone;
-        await refreshTicket();
+        await lookup(data.code,payload.p_phone);
         if (pollTimer) clearInterval(pollTimer);
-        pollTimer = setInterval(refreshTicket, 30000);
+        if(activeTicket.status==="pending")pollTimer = setInterval(refreshTicket, 30000);
         ticket.scrollIntoView({behavior: "smooth", block: "center"});
       } catch (error) {
         result.textContent = error.message || "ارتباط برقرار نشد؛ لطفاً دوباره تلاش کنید.";
@@ -652,13 +734,16 @@
       ctx.fillStyle = "#f2ece0";
       ctx.font = "bold 38px Tahoma";
       const state = activeTicket.status === "pending" ? "در انتظار تأیید مدیر"
-        : activeTicket.status === "rejected" ? "درخواست پذیرفته نشد" : "رزرو شما تأیید شد";
+        : activeTicket.onsite ? "سفارش حضوری ثبت شد"
+          : activeTicket.status === "rejected" ? "درخواست پذیرفته نشد" : "رزرو شما تأیید شد";
       ctx.fillText(state, 540, 405);
       const lines = [
         `${activeTicket.name}`,
-        `تاریخ: ${formatDate(activeTicket.day)}`,
-        `ساعت: ${displayTime(activeTicket.start_minute)}`,
-        `تعداد نفرات: ${persianNumber(activeTicket.guests)}`,
+        ...(activeTicket.onsite ? ["سفارش حضوری"] : [
+          `تاریخ: ${formatDate(activeTicket.day)}`,
+          `ساعت: ${displayTime(activeTicket.start_minute)}`,
+          `تعداد نفرات: ${persianNumber(activeTicket.guests)}`
+        ]),
         ...(activeTicket.table_no ? [`میز: ${persianNumber(activeTicket.table_no)}`] : []),
         `بیعانه: ${persianNumber(Math.round((activeTicket.required_deposit || 0) / 10).toLocaleString("en-US"))} تومان`
       ];
